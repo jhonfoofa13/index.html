@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>GTA San Andreas: Jerry Edition - Braslimp</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Pricedown&family=Roboto:wght@400;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { overflow: hidden; background: #0d1117; font-family: 'Roboto', sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  .top-right {
+    position: absolute; top: 18px; right: 24px; text-align: right;
+    font-family: 'Oswald', sans-serif; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+  }
+  #clock { font-size: 28px; color: #e2e8f0; letter-spacing: 2px; }
+  #money { font-size: 34px; color: #22c55e; font-weight: 700; margin-top: 2px; }
+  #respect { font-size: 16px; color: #facc15; letter-spacing: 1px; }
+  .bars { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .bar-bg { width: 160px; height: 12px; background: rgba(0,0,0,0.75); border: 2px solid #000; }
+  #hp-bar { width: 100%; height: 100%; background: #dc2626; transition: width 0.2s; }
+  #stamina-bar { width: 100%; height: 100%; background: #38bdf8; transition: width 0.1s; }
+  #wanted { margin-top: 8px; font-size: 22px; color: #64748b; letter-spacing: 3px; }
+  #wanted.active { color: #facc15; }
+
+  .top-left {
+    position: absolute; top: 18px; left: 24px; pointer-events: auto;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.hud-btn {
+    background: rgba(15, 23, 42, 0.88); border: 2px solid #22c55e; color: #fff;
+    padding: 8px 14px; font-family: 'Oswald', sans-serif; font-size: 15px;
+    letter-spacing: 1px; cursor: pointer; text-transform: uppercase;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5); transition: 0.15s;
+  }
+  button.hud-btn:hover { background: #16a34a; color: #fff; }
+  button.hud-btn.yellow { border-color: #facc15; color: #facc15; }
+  button.hud-btn.yellow:hover { background: #eab308; color: #000; }
+
+  #mission-box {
+    background: rgba(0, 0, 0, 0.78); border-left: 4px solid #facc15;
+    padding: 10px 14px; max-width: 340px; font-size: 14px; line-height: 1.4;
+  }
+  #mission-title { font-family: 'Oswald', sans-serif; color: #facc15; font-size: 17px; letter-spacing: 1px; }
+  #mission-timer { color: #f87171; font-weight: bold; margin-top: 4px; display: none; }
+
+  #minimap-wrap {
+    position: absolute; bottom: 22px; left: 22px;
+    width: 170px; height: 170px; border-radius: 50%;
+    border: 4px solid #1e293b; box-shadow: 0 0 0 3px #000, 0 8px 20px rgba(0,0,0,0.7);
+    overflow: hidden; background: #1e293b;
+  }
+  #minimap { width: 100%; height: 100%; }
+
+  #prompt-msg {
+    position: absolute; bottom: 210px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.85); border: 2px solid #22c55e;
+    padding: 10px 22px; font-family: 'Oswald', sans-serif; font-size: 18px;
+    letter-spacing: 1px; display: none; text-align: center;
+  }
+
+  #banner {
+    position: absolute; top: 32%; left: 50%; transform: translate(-50%, -50%);
+    text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.4s;
+  }
+  #banner h1 {
+    font-family: 'Oswald', sans-serif; font-size: 54px; color: #facc15;
+    text-shadow: 4px 4px 0 #000, -2px -2px 0 #000; letter-spacing: 3px;
+  }
+  #banner p {
+    font-family: 'Oswald', sans-serif; font-size: 28px; color: #fff;
+    text-shadow: 3px 3px 0 #000; margin-top: 6px;
+  }
+
+  #controls-help {
+    position: absolute; bottom: 22px; right: 24px;
+    background: rgba(0,0,0,0.75); padding: 10px 14px; border-radius: 6px;
+    font-size: 12px; color: #cbd5e1; line-height: 1.6; text-align: right;
+  }
+  kbd { background: #334155; padding: 2px 6px; border-radius: 3px; color: #fff; font-weight: bold; }
+
+  #start-screen {
+    position: fixed; inset: 0; background: radial-gradient(circle at center, rgba(16,65,38,0.92), rgba(5,10,15,0.98));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 50; text-align: center; padding: 20px;
+  }
+  #start-screen h1 {
+    font-family: 'Oswald', sans-serif; font-size: 56px; color: #fff;
+    text-shadow: 4px 4px 0 #000; letter-spacing: 2px;
+  }
+  #start-screen span { color: #22c55e; }
+  #start-screen p { max-width: 540px; margin: 14px 0 26px; color: #cbd5e1; font-size: 16px; line-height: 1.5; }
+  #play-btn {
+    background: #16a34a; color: #fff; border: 3px solid #fff; padding: 14px 42px;
+    font-family: 'Oswald', sans-serif; font-size: 24px; letter-spacing: 2px;
+    cursor: pointer; text-transform: uppercase; box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+  }
+  #play-btn:hover { background: #22c55e; transform: scale(1.04); }
+</style>
+</head>
+<body>
+
+<div id="start-screen">
+  <h1>GTA SAN ANDREAS<br><span>JERRY EDITION — SEDE BRASLIMP</span></h1>
+  <p>Explore a Grove Street e a Sede Oficial da <b>Braslimp</b>, vista a farda verde-esmeralda com crachá no vestiário, dirija o caminhão da empresa e complete missões na cidade!</p>
+  <button id="play-btn">JOGAR AGORA</button>
+</div>
+
+<div id="hud">
+  <div class="top-left">
+    <div class="btn-row">
+      <button class="hud-btn" id="btn-outfit">👔 Traje: Casual (T)</button>
+      <button class="hud-btn yellow" id="btn-mission">🎯 Missões Braslimp (M)</button>
+      <button class="hud-btn" id="btn-home">🏢 Ir p/ Sede Braslimp</button>
+    </div>
+    <div id="mission-box">
+      <div id="mission-title">LIVRE NA CIDADE</div>
+      <div id="mission-desc">Vá até o marcador amarelo na portaria da <b>Braslimp</b> (ou aperte <b>M</b>) para iniciar uma missão.</div>
+      <div id="mission-timer">TEMPO: 60s</div>
+    </div>
+  </div>
+
+  <div class="top-right">
+    <div id="clock">08:00</div>
+    <div id="money">$00001500</div>
+    <div id="respect">RESPEITO: 15%</div>
+    <div class="bars">
+      <div class="bar-bg"><div id="hp-bar"></div></div>
+      <div class="bar-bg"><div id="stamina-bar"></div></div>
+    </div>
+    <div id="wanted">★ ★ ★ ★ ★</div>
+  </div>
+
+  <div id="prompt-msg">Pressione <b>E</b> para interagir</div>
+
+  <div id="banner">
+    <h1 id="banner-title">MISSION PASSED!</h1>
+    <p id="banner-sub">RESPECT +</p>
+  </div>
+
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="170" height="170"></canvas>
+  </div>
+
+  <div id="controls-help">
+    <kbd>W A S D</kbd> Mover / Dirigir &nbsp;|&nbsp; <kbd>SHIFT</kbd> Correr<br>
+    <kbd>E</kbd> Entrar/Sair Veículo ou Interagir &nbsp;|&nbsp; <kbd>T</kbd> Trocar Farda<br>
+    <kbd>M</kbd> Iniciar/Próxima Missão &nbsp;|&nbsp; <kbd>ESPAÇO</kbd> Pular / Frear
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// --- ÁUDIO SINTETIZADO (WEB AUDIO API) ---
+const AudioSys = {
+  ctx: null,
+  init() {
+    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  },
+  tone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  },
+  missionPassed() {
+    const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 523.25];
+    notes.forEach((n, i) => this.tone(n, i === 5 ? 0.8 : 0.22, 'triangle', 0.18, i * 0.18));
+  },
+  pickup() {
+    this.tone(587.33, 0.12, 'sine', 0.15, 0);
+    this.tone(880.00, 0.22, 'sine', 0.15, 0.1);
+  },
+  cloth() {
+    this.tone(320, 0.12, 'square', 0.08, 0);
+    this.tone(480, 0.15, 'square', 0.08, 0.08);
+  }
+};
+
+// --- CENA THREE.JS ---
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x60a5fa);
+scene.fog = new THREE.FogExp2(0x60a5fa, 0.0042);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+// Luzes
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.75);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.1);
+dirLight.position.set(60, 110, 50);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 2048;
+dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.camera.near = 10;
+dirLight.shadow.camera.far = 300;
+const d = 110;
+dirLight.shadow.camera.left = -d;
+dirLight.shadow.camera.right = d;
+dirLight.shadow.camera.top = d;
+dirLight.shadow.camera.bottom = -d;
+scene.add(dirLight);
+
+// --- TEXTURAS PROCEDURAIS ---
+function makeBraslimpSignTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 192;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillRect(0, 0, 512, 192);
+  // Círculo verde com B estilizado
+  ctx.fillStyle = '#146c38';
+  ctx.beginPath(); ctx.arc(125, 86, 56, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'italic bold 82px Arial';
+  ctx.fillText('B', 94, 115);
+  // Texto Braslimp
+  ctx.fillStyle = '#eab308';
+  ctx.font = 'italic bold 48px Arial';
+  ctx.fillText('Bras', 200, 102);
+  ctx.fillStyle = '#146c38';
+  ctx.fillText('limp', 312, 102);
+  return new THREE.CanvasTexture(c);
+}
+
+function makeUniformPocketTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2d8a68';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#1f664c';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 120, 120);
+  ctx.fillStyle = '#146c38';
+  ctx.beginPath(); ctx.arc(64, 52, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'italic bold 32px Arial';
+  ctx.fillText('B', 52, 64);
+  ctx.fillStyle = '#facc15';
+  ctx.font = 'bold 18px Arial';
+  ctx.fillText('Bras', 24, 96);
+  ctx.fillStyle = '#064e3b';
+  ctx.fillText('limp', 64, 96);
+  return new THREE.CanvasTexture(c);
+}
+
+// --- CHÃO E RUAS (GROVE STREET + AVENIDA BRASLIMP) ---
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 500),
+  new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.85 });
+const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.8 });
+
+function addRoad(x, z, w, l) {
+  const sw = new THREE.Mesh(new THREE.BoxGeometry(w + 5, 0.14, l + 5), sidewalkMat);
+  sw.position.set(x, 0.07, z);
+  sw.receiveShadow = true;
+  scene.add(sw);
+
+  const rd = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, l), roadMat);
+  rd.position.set(x, 0.09, z);
+  rd.receiveShadow = true;
+  scene.add(rd);
+}
+
+// Avenida principal Leste-Oeste e Rua da Grove
+addRoad(0, 0, 220, 14);
+addRoad(0, -45, 14, 110);
+addRoad(-38, 12, 12, 34); // Acesso pátio Braslimp
+
+// Rotatória da Grove Street (Leste)
+const culDeSac = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 0.18, 32), roadMat);
+culDeSac.position.set(55, 0.09, 0);
+culDeSac.receiveShadow = true;
+scene.add(culDeSac);
+
+const island = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 0.3, 24), new THREE.MeshStandardMaterial({ color: 0x2f6b31 }));
+island.position.set(55, 0.15, 0);
+scene.add(island);
+
+// --- SEDE DA BRASLIMP (CASA / BASE DO JERRY EM X = -38, Z = 28) ---
+const braslimpGroup = new THREE.Group();
+braslimpGroup.position.set(-38, 0, 28);
+scene.add(braslimpGroup);
+
+// Piso interno do pátio
+const yardFloor = new THREE.Mesh(new THREE.BoxGeometry(44, 0.16, 36), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+yardFloor.position.set(0, 0.08, 2);
+yardFloor.receiveShadow = true;
+braslimpGroup.add(yardFloor);
+
+// Prédio principal bege com fachada envidraçada curva e faixas amarelas
+const mainBuilding = new THREE.Mesh(
+  new THREE.BoxGeometry(34, 14, 16),
+  new THREE.MeshStandardMaterial({ color: 0xe7dec8, roughness: 0.7 })
+);
+mainBuilding.position.set(2, 7, 11);
+mainBuilding.castShadow = true;
+mainBuilding.receiveShadow = true;
+braslimpGroup.add(mainBuilding);
+
+// Torre de vidro curva frontal (igual à foto de referência)
+const glassTower = new THREE.Mesh(
+  new THREE.CylinderGeometry(7.5, 7.5, 13.5, 24, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
+  new THREE.MeshStandardMaterial({ color: 0x0f766e, metalness: 0.75, roughness: 0.15 })
+);
+glassTower.position.set(6, 6.8, 3.2);
+glassTower.rotation.y = Math.PI;
+braslimpGroup.add(glassTower);
+
+// Frisos horizontais amarelos na torre de vidro
+[3, 6.5, 10].forEach(y => {
+  const stripe = new THREE.Mesh(
+    new THREE.CylinderGeometry(7.65, 7.65, 0.35, 24, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+  );
+  stripe.position.set(6, y, 3.2);
+  stripe.rotation.y = Math.PI;
+  braslimpGroup.add(stripe);
+});
+
+// Faixa vertical amarela e verde na parede esquerda
+const vertYellow = new THREE.Mesh(new THREE.BoxGeometry(1.6, 13.5, 0.3), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+vertYellow.position.set(-10, 6.8, 2.9);
+braslimpGroup.add(vertYellow);
+
+const vertGreen = new THREE.Mesh(new THREE.BoxGeometry(1.6, 13.5, 0.3), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+vertGreen.position.set(-11.6, 6.8, 2.9);
+braslimpGroup.add(vertGreen);
+
+// Pórtico / Marquise da Portaria com Logo Braslimp
+const canopy = new THREE.Mesh(
+  new THREE.BoxGeometry(24, 2.6, 5),
+  new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 })
+);
+canopy.position.set(-4, 6.2, -11);
+canopy.castShadow = true;
+braslimpGroup.add(canopy);
+
+const signPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(9, 3.3),
+  new THREE.MeshBasicMaterial({ map: makeBraslimpSignTexture() })
+);
+signPlane.position.set(-2, 6.2, -13.55);
+signPlane.rotation.y = Math.PI;
+braslimpGroup.add(signPlane);
+
+// Pilares da portaria
+[-14, 6].forEach(px => {
+  const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+  pillar.position.set(px, 3, -11);
+  braslimpGroup.add(pillar);
+});
+
+// Guarita central
+const guardhouse = new THREE.Mesh(
+  new THREE.BoxGeometry(4.2, 3.6, 3.8),
+  new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
+);
+guardhouse.position.set(-4, 1.8, -11);
+braslimpGroup.add(guardhouse);
+
+const guardBase = new THREE.Mesh(
+  new THREE.BoxGeometry(4.6, 0.9, 4.2),
+  new THREE.MeshStandardMaterial({ color: 0x15803d })
+);
+guardBase.position.set(-4, 0.45, -11);
+braslimpGroup.add(guardBase);
+
+// Muros verdes laterais do pátio
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
+const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.6, 34), wallMat);
+leftWall.position.set(-21.5, 1.3, 2);
+braslimpGroup.add(leftWall);
+
+const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.6, 34), wallMat);
+rightWall.position.set(21.5, 1.3, 2);
+braslimpGroup.add(rightWall);
+
+// --- CASAS DA GROVE STREET E PRÉDIOS ---
+const houseColors = [0xd97706, 0x991b1b, 0x3b82f6, 0x65a30d, 0x7c3aed, 0xb45309];
+const buildings = [
+  { x: 55, z: 28, w: 16, h: 8, d: 12 },
+  { x: 80, z: 12, w: 12, h: 7, d: 14 },
+  { x: 80, z: -14, w: 12, h: 9, d: 14 },
+  { x: 55, z: -28, w: 16, h: 7, d: 12 },
+  { x: 18, z: -24, w: 14, h: 11, d: 14 },
+  { x: -18, z: -24, w: 14, h: 10, d: 14 },
+  { x: 18, z: 24, w: 15, h: 8, d: 13 },
+  { x: -20, z: -65, w: 18, h: 14, d: 16 },
+  { x: 20, z: -65, w: 18, h: 16, d: 16 }
+];
+
+buildings.forEach((b, idx) => {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(b.w, b.h, b.d),
+    new THREE.MeshStandardMaterial({ color: houseColors[idx % houseColors.length], roughness: 0.8 })
+  );
+  mesh.position.set(b.x, b.h / 2, b.z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+});
+
+// Palmeiras
+function addPalm(x, z) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 9, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  trunk.position.y = 4.5;
+  trunk.castShadow = true;
+  g.add(trunk);
+  for (let i = 0; i < 6; i++) {
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 3.6), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+    leaf.position.y = 8.9;
+    leaf.rotation.y = (i * Math.PI) / 3;
+    leaf.rotation.x = 0.35;
+    g.add(leaf);
+  }
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+[[-62, 16], [-62, 26], [-62, 36], [38, 18], [38, -18], [72, 22], [72, -22], [-10, 14]].forEach(p => addPalm(p[0], p[1]));
+
+// --- PERSONAGEM JERRY (CASUAL + FARDA BRASLIMP) ---
+const jerry = new THREE.Group();
+jerry.position.set(-38, 0, 12); // Começa na porta da Braslimp
+scene.add(jerry);
+
+const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0ac8b });
+const beardMat = new THREE.MeshStandardMaterial({ color: 0x18181b });
+const hairMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+
+// Materiais intercambiáveis de roupa
+const casualShirtMat = new THREE.MeshStandardMaterial({ color: 0x0b3b60 }); // Camiseta azul marinho
+const casualShortMat = new THREE.MeshStandardMaterial({ color: 0x111827 }); // Shorts preto
+const uniformShirtMat = new THREE.MeshStandardMaterial({ color: 0x2d8a68 }); // Camisa verde-esmeralda Braslimp
+const uniformJeansMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f }); // Calça jeans
+
+// Tronco
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.95, 0.38), casualShirtMat);
+torso.position.y = 1.38;
+torso.castShadow = true;
+jerry.add(torso);
+
+// Detalhes exclusivos da Farda Braslimp (Bolso com logo + Cordão + Crachá)
+const uniformDetails = new THREE.Group();
+uniformDetails.visible = false;
+jerry.add(uniformDetails);
+
+const pocket = new THREE.Mesh(
+  new THREE.BoxGeometry(0.22, 0.24, 0.04),
+  new THREE.MeshBasicMaterial({ map: makeUniformPocketTexture() })
+);
+pocket.position.set(0.18, 1.54, 0.20);
+uniformDetails.add(pocket);
+
+// Cordão verde no pescoço
+const lanyardL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.46, 0.03), new THREE.MeshStandardMaterial({ color: 0x14532d }));
+lanyardL.position.set(-0.08, 1.62, 0.20);
+lanyardL.rotation.z = -0.22;
+uniformDetails.add(lanyardL);
+
+const lanyardR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.46, 0.03), new THREE.MeshStandardMaterial({ color: 0x14532d }));
+lanyardR.position.set(0.08, 1.62, 0.20);
+lanyardR.rotation.z = 0.22;
+uniformDetails.add(lanyardR);
+
+// Crachá branco pendurado no peito
+const badge = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.22, 0.03), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+badge.position.set(0, 1.30, 0.21);
+uniformDetails.add(badge);
+
+const badgeStripe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 0.035), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+badgeStripe.position.set(0, 1.37, 0.21);
+uniformDetails.add(badgeStripe);
+
+// Cabeça, Cabelo, Barba e Óculos Espelhados Azuis
+const headGroup = new THREE.Group();
+headGroup.position.y = 2.08;
+jerry.add(headGroup);
+
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.48, 0.44), skinMat);
+head.castShadow = true;
+headGroup.add(head);
+
+const hair = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.18, 0.48), hairMat);
+hair.position.set(0, 0.22, -0.02);
+headGroup.add(hair);
+
+const beard = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.46), beardMat);
+beard.position.set(0, -0.14, 0.02);
+headGroup.add(beard);
+
+// Óculos esportivos espelhados azuis (visíveis no modo casual)
+const glasses = new THREE.Mesh(
+  new THREE.BoxGeometry(0.46, 0.13, 0.12),
+  new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.9, roughness: 0.1 })
+);
+glasses.position.set(0, 0.05, 0.21);
+headGroup.add(glasses);
+
+// Braços e Pernas articulados
+function makeLimb(w, h, d, mat, x, y) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, y, 0);
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.y = -h / 2;
+  mesh.castShadow = true;
+  pivot.add(mesh);
+  jerry.add(pivot);
+  return { pivot, mesh };
+}
+
+const leftArm = makeLimb(0.22, 0.82, 0.22, skinMat, -0.49, 1.82);
+const rightArm = makeLimb(0.22, 0.82, 0.22, skinMat, 0.49, 1.82);
+// Relógio preto no pulso esquerdo
+const watch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.24), new THREE.MeshStandardMaterial({ color: 0x09090b }));
+watch.position.y = -0.68;
+leftArm.pivot.add(watch);
+
+const leftLeg = makeLimb(0.28, 0.92, 0.28, casualShortMat, -0.19, 0.92);
+const rightLeg = makeLimb(0.28, 0.92, 0.28, casualShortMat, 0.19, 0.92);
+
+let isUniform = false;
+function toggleOutfit(forceUniform = null) {
+  isUniform = forceUniform !== null ? forceUniform : !isUniform;
+  AudioSys.cloth();
+  if (isUniform) {
+    torso.material = uniformShirtMat;
+    leftArm.mesh.material = uniformShirtMat; // Manga longa verde
+    rightArm.mesh.material = uniformShirtMat;
+    leftLeg.mesh.material = uniformJeansMat; // Calça jeans
+    rightLeg.mesh.material = uniformJeansMat;
+    uniformDetails.visible = true;
+    glasses.visible = false;
+    document.getElementById('btn-outfit').textContent = '👔 Traje: Farda Braslimp (T)';
+    showBanner('FARDA BRASLIMP EQUIPADA', 'Crachá e uniforme prontos para o turno!');
+  } else {
+    torso.material = casualShirtMat;
+    leftArm.mesh.material = skinMat;
+    rightArm.mesh.material = skinMat;
+    leftLeg.mesh.material = casualShortMat;
+    rightLeg.mesh.material = casualShortMat;
+    uniformDetails.visible = false;
+    glasses.visible = true;
+    document.getElementById('btn-outfit').textContent = '👔 Traje: Casual (T)';
+    showBanner('TRAJE CASUAL EQUIPADO', 'Pronto para correr na Grove Street!');
+  }
+}
+
+// --- VEÍCULOS (CAMINHÃO BRASLIMP + CARRO GROVE) ---
+const vehicles = [];
+
+function createVehicle(x, z, isTruck) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+
+  if (isTruck) {
+    // Caminhão Braslimp branco/verde/amarelo (igual ao da foto!)
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.7, 2.6), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+    cab.position.set(0, 1.75, 2.2);
+    cab.castShadow = true;
+    g.add(cab);
+
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.55, 2.7), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    bumper.position.set(0, 0.85, 2.2);
+    g.add(bumper);
+
+    const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.6, 4.8), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+    cargo.position.set(0, 1.7, -1.6);
+    cargo.castShadow = true;
+    g.add(cargo);
+
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.45, 4.85), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    stripe.position.set(0, 1.1, -1.6);
+    g.add(stripe);
+  } else {
+    // Carro esportivo verde Grove
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 4.4), new THREE.MeshStandardMaterial({ color: 0x16a34a, metalness: 0.4, roughness: 0.3 }));
+    body.position.y = 0.75;
+    body.castShadow = true;
+    g.add(body);
+
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.7, 2.2), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    cabin.position.set(0, 1.45, -0.2);
+    g.add(cabin);
+  }
+
+  // Rodas
+  const wheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.35, 16);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+  [[-1.2, 2.2], [1.2, 2.2], [-1.2, -2.0], [1.2, -2.0]].forEach(w => {
+    const wh = new THREE.Mesh(wheelGeo, wheelMat);
+    wh.rotation.z = Math.PI / 2;
+    wh.position.set(w[0], 0.48, w[1]);
+    g.add(wh);
+  });
+
+  scene.add(g);
+  return { mesh: g, isTruck, speed: 0, rot: 0, name: isTruck ? 'Caminhão Braslimp' : 'Greenwood Grove' };
+}
+
+vehicles.push(createVehicle(-47, 20, true));  // Caminhão estacionado no pátio Braslimp
+vehicles.push(createVehicle(46, 5, false));   // Carro na rotatória da Grove
+
+// --- MARCADORES INTERATIVOS NO CHÃO ---
+function makeRing(x, z, color) {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.1, 1.55, 32),
+    new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(x, 0.22, z);
+  scene.add(ring);
+  return ring;
+}
+
+const lockerMarker = makeRing(-31, 20, 0x22c55e);  // Vestiário dentro do pátio Braslimp
+const missionStartMarker = makeRing(-42, 10, 0xfacc15); // Portaria Braslimp
+const checkpointMarker = makeRing(0, -100, 0xef4444);
+checkpointMarker.visible = false;
+
+// --- SISTEMA DE MISSÕES ---
+const state = {
+  money: 1500,
+  respect: 15,
+  hp: 100,
+  stamina: 100,
+  inVehicle: null,
+  missionIndex: 0,
+  activeMission: null,
+  timer: 0
+};
+
+const missions = [
+  {
+    title: 'MISSÃO 1: PRIMEIRO TURNO NA BRASLIMP',
+    desc: 'Vá até o Vestiário da Braslimp (marcador verde no pátio) e vista a farda oficial com crachá.',
+    rewardMoney: 800,
+    rewardRespect: 15,
+    timeLimit: 60,
+    target: { x: -31, z: 20 },
+    checkComplete: () => isUniform && dist2D(jerry.position, { x: -31, z: 20 }) < 3.2
+  },
+  {
+    title: 'MISSÃO 2: ROTA DE COLETA NA GROVE',
+    desc: 'Entre no Caminhão da Braslimp no pátio (tecla E) e dirija até o ponto de coleta na Rotatória da Grove.',
+    rewardMoney: 1500,
+    rewardRespect: 20,
+    timeLimit: 75,
+    target: { x: 55, z: 0 },
+    checkComplete: () => state.inVehicle && state.inVehicle.isTruck && dist2D(state.inVehicle.mesh.position, { x: 55, z: 0 }) < 7
+  },
+  {
+    title: 'MISSÃO 3: INSPEÇÃO & ENTREGA EXPRESSA',
+    desc: 'Leve o caminhão da Braslimp até o Setor Norte da Avenida e depois retorne à Sede da Braslimp.',
+    rewardMoney: 2200,
+    rewardRespect: 25,
+    timeLimit: 90,
+    target: { x: 0, z: -75 },
+    subStage: 0,
+    checkComplete() {
+      const pos = state.inVehicle ? state.inVehicle.mesh.position : jerry.position;
+      if (this.subStage === 0 && dist2D(pos, { x: 0, z: -75 }) < 7) {
+        this.subStage = 1;
+        this.target = { x: -38, z: 16 };
+        checkpointMarker.position.set(-38, 0.25, 16);
+        document.getElementById('mission-desc').textContent = 'Ponto inspecionado! Agora retorne o caminhão para o pátio da Braslimp.';
+        AudioSys.pickup();
+      }
+      return this.subStage === 1 && dist2D(pos, { x: -38, z: 16 }) < 7;
+    }
+  },
+  {
+    title: 'MISSÃO 4: CORRIDA PÓS-EXPEDIENTE',
+    desc: 'Vista o traje casual de corrida (tecla T) e corra a pé da Sede Braslimp até a Rotatória da Grove!',
+    rewardMoney: 1200,
+    rewardRespect: 20,
+    timeLimit: 65,
+    target: { x: 55, z: 0 },
+    checkComplete: () => !isUniform && !state.inVehicle && dist2D(jerry.position, { x: 55, z: 0 }) < 5
+  }
+];
+
+function startMission() {
+  AudioSys.init();
+  const m = missions[state.missionIndex % missions.length];
+  if (m.subStage !== undefined) {
+    m.subStage = 0;
+    m.target = { x: 0, z: -75 };
+  }
+  state.activeMission = m;
+  state.timer = m.timeLimit;
+  checkpointMarker.visible = true;
+  checkpointMarker.position.set(m.target.x, 0.25, m.target.z);
+
+  document.getElementById('mission-title').textContent = m.title;
+  document.getElementById('mission-desc').textContent = m.desc;
+  document.getElementById('mission-timer').style.display = 'block';
+  AudioSys.pickup();
+}
+
+function completeMission() {
+  const m = state.activeMission;
+  state.money += m.rewardMoney;
+  state.respect = Math.min(100, state.respect + m.rewardRespect);
+  state.activeMission = null;
+  state.missionIndex++;
+  checkpointMarker.visible = false;
+
+  document.getElementById('mission-title').textContent = 'MISSÃO CONCLUÍDA!';
+  document.getElementById('mission-desc').innerHTML = 'Aperte <b>M</b> ou vá à portaria da <b>Braslimp</b> para a próxima missão.';
+  document.getElementById('mission-timer').style.display = 'none';
+  updateHUD();
+  AudioSys.missionPassed();
+  showBanner('MISSION PASSED!', `+$${m.rewardMoney}  |  RESPECT +${m.rewardRespect}%`);
+}
+
+function failMission() {
+  state.activeMission = null;
+  checkpointMarker.visible = false;
+  document.getElementById('mission-title').textContent = 'TEMPO ESGOTADO!';
+  document.getElementById('mission-desc').innerHTML = 'Aperte <b>M</b> para tentar novamente.';
+  document.getElementById('mission-timer').style.display = 'none';
+  showBanner('MISSION FAILED', 'O tempo acabou!');
+}
+
+function showBanner(title, sub) {
+  const b = document.getElementById('banner');
+  document.getElementById('banner-title').textContent = title;
+  document.getElementById('banner-sub').textContent = sub;
+  b.style.opacity = '1';
+  setTimeout(() => { b.style.opacity = '0'; }, 3400);
+}
+
+function updateHUD() {
+  document.getElementById('money').textContent = '$' + String(state.money).padStart(8, '0');
+  document.getElementById('respect').textContent = `RESPEITO: ${state.respect}%`;
+  document.getElementById('hp-bar').style.width = state.hp + '%';
+  document.getElementById('stamina-bar').style.width = state.stamina + '%';
+}
+
+function dist2D(a, b) {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+// --- CONTROLES ---
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyT') toggleOutfit();
+  if (e.code === 'KeyM') startMission();
+  if (e.code === 'KeyE') handleInteract();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+document.getElementById('btn-outfit').onclick = () => toggleOutfit();
+document.getElementById('btn-mission').onclick = () => startMission();
+document.getElementById('btn-home').onclick = () => {
+  if (state.inVehicle) exitVehicle();
+  jerry.position.set(-38, 0, 12);
+  showBanner('SEDE BRASLIMP', 'Bem-vindo de volta à base!');
+};
+
+document.getElementById('play-btn').onclick = () => {
+  AudioSys.init();
+  document.getElementById('start-screen').style.display = 'none';
+  showBanner('GROVE STREET & BRASLIMP', 'Vista a farda ou inicie uma missão!');
+};
+
+function handleInteract() {
+  if (state.inVehicle) {
+    exitVehicle();
+    return;
+  }
+  // Checar veículo próximo
+  for (const v of vehicles) {
+    if (dist2D(jerry.position, v.mesh.position) < 4.5) {
+      state.inVehicle = v;
+      jerry.visible = false;
+      showBanner(v.name.toUpperCase(), 'Use W A S D para dirigir | E para sair');
+      return;
+    }
+  }
+  // Checar vestiário Braslimp
+  if (dist2D(jerry.position, lockerMarker.position) < 3.2) {
+    toggleOutfit();
+    return;
+  }
+  // Checar portaria de missões
+  if (dist2D(jerry.position, missionStartMarker.position) < 3.5) {
+    startMission();
+  }
+}
+
+function exitVehicle() {
+  if (!state.inVehicle) return;
+  const v = state.inVehicle;
+  jerry.position.set(v.mesh.position.x + 2.4, 0, v.mesh.position.z);
+  jerry.visible = true;
+  state.inVehicle = null;
+}
+
+// --- MINIMAPA ---
+const miniCanvas = document.getElementById('minimap');
+const mctx = miniCanvas.getContext('2d');
+
+function drawMinimap() {
+  mctx.clearRect(0, 0, 170, 170);
+  mctx.fillStyle = '#1e3a2f';
+  mctx.fillRect(0, 0, 170, 170);
+
+  const playerPos = state.inVehicle ? state.inVehicle.mesh.position : jerry.position;
+  const scale = 0.85;
+  const toMap = (x, z) => ({
+    mx: 85 + (x - playerPos.x) * scale,
+    mz: 85 + (z - playerPos.z) * scale
+  });
+
+  // Ruas no radar
+  mctx.fillStyle = '#334155';
+  const r1 = toMap(-110, -7);
+  mctx.fillRect(r1.mx, r1.mz, 220 * scale, 14 * scale);
+  const r2 = toMap(-7, -100);
+  mctx.fillRect(r2.mx, r2.mz, 14 * scale, 110 * scale);
+
+  // Sede Braslimp (Quadrado verde)
+  const bPos = toMap(-38, 28);
+  mctx.fillStyle = '#16a34a';
+  mctx.fillRect(bPos.mx - 16, bPos.mz - 12, 32, 24);
+  mctx.fillStyle = '#fff';
+  mctx.font = 'bold 9px Arial';
+  mctx.fillText('B', bPos.mx - 3, bPos.mz + 3);
+
+  // Veículos
+  vehicles.forEach(v => {
+    const vp = toMap(v.mesh.position.x, v.mesh.position.z);
+    mctx.fillStyle = v.isTruck ? '#facc15' : '#38bdf8';
+    mctx.fillRect(vp.mx - 3, vp.mz - 3, 6, 6);
+  });
+
+  // Alvo da missão
+  if (state.activeMission) {
+    const tp = toMap(state.activeMission.target.x, state.activeMission.target.z);
+    mctx.fillStyle = '#ef4444';
+    mctx.beginPath(); mctx.arc(tp.mx, tp.mz, 5, 0, Math.PI * 2); mctx.fill();
+  }
+
+  // Jogador no centro
+  mctx.fillStyle = '#ffffff';
+  mctx.beginPath(); mctx.arc(85, 85, 4.5, 0, Math.PI * 2); mctx.fill();
+}
+
+// --- LOOP PRINCIPAL ---
+const clock = new THREE.Clock();
+let walkTime = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // Animação dos marcadores
+  const pulse = 1 + Math.sin(Date.now() * 0.005) * 0.08;
+  lockerMarker.scale.set(pulse, pulse, 1);
+  missionStartMarker.scale.set(pulse, pulse, 1);
+  if (checkpointMarker.visible) checkpointMarker.scale.set(pulse * 1.2, pulse * 1.2, 1);
+
+  if (state.inVehicle) {
+    // Dirigindo veículo
+    const v = state.inVehicle;
+    const maxSpeed = v.isTruck ? 22 : 34;
+    const accel = v.isTruck ? 18 : 28;
+
+    if (keys['KeyW'] || keys['ArrowUp']) v.speed = Math.min(maxSpeed, v.speed + accel * dt);
+    else if (keys['KeyS'] || keys['ArrowDown']) v.speed = Math.max(-12, v.speed - accel * dt);
+    else v.speed *= 0.96;
+
+    if (keys['Space']) v.speed *= 0.88;
+
+    if (Math.abs(v.speed) > 0.5) {
+      const turnDir = v.speed > 0 ? 1 : -1;
+      if (keys['KeyA'] || keys['ArrowLeft']) v.rot += 2.1 * dt * turnDir;
+      if (keys['KeyD'] || keys['ArrowRight']) v.rot -= 2.1 * dt * turnDir;
+    }
+
+    v.mesh.rotation.y = v.rot;
+    v.mesh.position.x += Math.sin(v.rot) * v.speed * dt;
+    v.mesh.position.z += Math.cos(v.rot) * v.speed * dt;
+    jerry.position.copy(v.mesh.position);
+
+    // Câmera atrás do veículo
+    const camOffset = new THREE.Vector3(-Math.sin(v.rot) * 11, 5.2, -Math.cos(v.rot) * 11);
+    camera.position.lerp(v.mesh.position.clone().add(camOffset), 0.12);
+    camera.lookAt(v.mesh.position.x, 1.5, v.mesh.position.z);
+  } else {
+    // Jerry a pé
+    let moveX = 0, moveZ = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+    const moving = moveX !== 0 || moveZ !== 0;
+    const sprinting = moving && (keys['ShiftLeft'] || keys['ShiftRight']) && state.stamina > 5;
+
+    if (sprinting) state.stamina = Math.max(0, state.stamina - 22 * dt);
+    else state.stamina = Math.min(100, state.stamina + 14 * dt);
+
+    const speed = sprinting ? 13 : 7.2;
+
+    if (moving) {
+      const angle = Math.atan2(moveX, moveZ);
+      jerry.rotation.y = angle;
+      jerry.position.x += Math.sin(angle) * speed * dt;
+      jerry.position.z += Math.cos(angle) * speed * dt;
+
+      walkTime += dt * (sprinting ? 15 : 10);
+      leftLeg.pivot.rotation.x = Math.sin(walkTime) * 0.65;
+      rightLeg.pivot.rotation.x = -Math.sin(walkTime) * 0.65;
+      leftArm.pivot.rotation.x = -Math.sin(walkTime) * 0.55;
+      rightArm.pivot.rotation.x = Math.sin(walkTime) * 0.55;
+    } else {
+      leftLeg.pivot.rotation.x = 0;
+      rightLeg.pivot.rotation.x = 0;
+      leftArm.pivot.rotation.x = 0;
+      rightArm.pivot.rotation.x = 0;
+    }
+
+    // Câmera terceira pessoa
+    const targetCam = new THREE.Vector3(jerry.position.x, jerry.position.y + 5.2, jerry.position.z + 9.5);
+    camera.position.lerp(targetCam, 0.12);
+    camera.lookAt(jerry.position.x, jerry.position.y + 1.5, jerry.position.z);
+  }
+
+  // Prompts de interação
+  const prompt = document.getElementById('prompt-msg');
+  if (!state.inVehicle) {
+    const nearVeh = vehicles.find(v => dist2D(jerry.position, v.mesh.position) < 4.5);
+    if (nearVeh) {
+      prompt.style.display = 'block';
+      prompt.innerHTML = `Pressione <b>E</b> para dirigir <b>${nearVeh.name}</b>`;
+    } else if (dist2D(jerry.position, lockerMarker.position) < 3.2) {
+      prompt.style.display = 'block';
+      prompt.innerHTML = `Pressione <b>E</b> ou <b>T</b> para vestir/trocar a <b>Farda Braslimp</b>`;
+    } else if (dist2D(jerry.position, missionStartMarker.position) < 3.5) {
+      prompt.style.display = 'block';
+      prompt.innerHTML = `Pressione <b>E</b> ou <b>M</b> para iniciar <b>Missão Braslimp</b>`;
+    } else {
+      prompt.style.display = 'none';
+    }
+  } else {
+    prompt.style.display = 'none';
+  }
+
+  // Atualização de Missão
+  if (state.activeMission) {
+    state.timer -= dt;
+    document.getElementById('mission-timer').textContent = `TEMPO: ${Math.max(0, Math.ceil(state.timer))}s`;
+    if (state.activeMission.checkComplete()) {
+      completeMission();
+    } else if (state.timer <= 0) {
+      failMission();
+    }
+  }
+
+  updateHUD();
+  drawMinimap();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
+</script>
+</body>
+</html>
